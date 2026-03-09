@@ -1,0 +1,51 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model AudioFile {
+  id        String   @id @default(cuid())
+  filename  String
+  mimetype  String
+  size      Int
+  path      String
+  duration  Float?
+  createdAt DateTime @default(now()) @map("created_at")
+
+  jobs ProcessingJob[]
+
+  @@map("audio_files")
+}
+
+model ProcessingJob {
+  id          String   @id @default(cuid())
+  jobType     JobType  @map("job_type")
+  status      JobStatus @default(QUEUED)
+  progress    Int       @default(0)
+  result      Json?
+  error       String?
+  audioFileId String    @map("audio_file_id")
+  audioFile   AudioFile @relation(fields: [audioFileId], references: [id], onDelete: Cascade)
+  createdAt   DateTime  @default(now()) @map("created_at")
+  updatedAt   DateTime  @updatedAt @map("updated_at")
+
+  @@map("processing_jobs")
+}
+
+enum JobType {
+  EXTRACT_METADATA
+  CONVERT_FORMAT
+  GENERATE_WAVEFORM
+  TRIM_CLIP
+}
+
+enum JobStatus {
+  QUEUED
+  PROCESSING
+  COMPLETED
+  FAILED
+}
